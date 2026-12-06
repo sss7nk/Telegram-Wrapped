@@ -14,7 +14,8 @@ export default function Settings({prefs,setPrefs,stats,demo,onClose,onReset,onFi
         <label>{t('Язык','Language')}<select value={prefs.lang} onChange={e=>setPrefs({...prefs,lang:e.target.value as Prefs['lang']})}>
           <option value="ru">Русский</option><option value="en">English</option></select></label>
         <label>{t('Тема','Theme')}<select value={prefs.theme} onChange={e=>setPrefs({...prefs,theme:e.target.value as Prefs['theme']})}>
-          <option value="cosmos">{t('Космос','Cosmos')}</option><option value="ocean">{t('Океан','Ocean')}</option><option value="berry">{t('Ягоды','Berry')}</option></select></label>
+          <option value="cosmos">{t('Космос','Cosmos')}</option><option value="starfield">{t('Звёздное небо','Starfield')}</option>
+          <option value="ocean">{t('Океан','Ocean')}</option><option value="berry">{t('Ягоды','Berry')}</option></select></label>
         <label>{t('Анимации','Motion')}<select value={prefs.effects} onChange={e=>setPrefs({...prefs,effects:e.target.value as Prefs['effects']})}>
           <option value="full">{t('Полные','Full')}</option><option value="low">{t('Упрощённые','Reduced')}</option><option value="off">{t('Выключены','Off')}</option></select></label>
         <label>{t('Автопереход через','Autoplay delay')}<select value={prefs.speed} onChange={e=>setPrefs({...prefs,speed:+e.target.value})}>

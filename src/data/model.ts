@@ -1,10 +1,11 @@
 import type { Insights } from './insights.ts';
+import type { Attachment, AttachmentRank } from './media.ts';
 export const kinds = ['personal','group','channel','bot','saved','other'] as const;
 export type Kind = typeof kinds[number];
 export const scopes = ['personal','privateGroup','publicGroup','privateChannel','publicChannel','bot','saved','other','left'] as const;
 export type Scope=typeof scopes[number];
 export type Chat = { key: string; name: string; kind: Kind; type: string; scope: Exclude<Scope,'left'>; left: boolean };
-export type RowExtra={edited?:number;forwarded?:true;sticker?:string;domains?:string[];reactions?:[string,number][];music?:true;unconfirmedCall?:true};
+export type RowExtra={edited?:number;forwarded?:true;sticker?:string;domains?:string[];reactions?:[string,number][];music?:true;unconfirmedCall?:true;attachment?:Attachment};
 export type Visibility='own'|'multiple'|'confirmed'|'unknown';
 export type ProfileStory={time:number;wall:boolean};
 export type Row = {
@@ -21,7 +22,7 @@ export type Catalog = {
   first: number | null; last: number | null;
 };
 export type Dataset = { catalog: Catalog; stories:ProfileStory[]|null; chats: Map<string, { info: Chat; rows: Row[] }> };
-export type Progress = { phase: 'read'|'validate'|'people'|'messages'|'activity'|'chats'|'prepare'; count?: number; fraction?: number };
+export type Progress = { phase: 'read'|'validate'|'media'|'people'|'messages'|'activity'|'chats'|'prepare'; count?: number; fraction?: number };
 export type Query = {
   owner: string; start: string; end: string; zone: string; excludedKinds: Kind[];
   excludedScopes:Scope[]; confirmedGroups:string[]; ownerOnly:boolean;
@@ -29,7 +30,7 @@ export type Query = {
   pauseHours: number; stopWords: string; useStopWords: boolean; profanity: boolean;
 };
 export type Pair = [string,number];
-export type Duration = { count: number; timed: number; seconds: number; max: number; maxDay:string; bins:number[] };
+export type Duration = { count: number; timed: number; seconds: number; min: number | null; max: number; maxDay:string; bins:number[] };
 export type TextDetail={letters:Pair[];punctuation:Pair[];symbols:Pair[];digits:Pair[];expressions:Pair[]|null;
   distinctWords:number;emojiMessages:number;lines:number;whitespace:number;yearVocabulary:{year:string;distinct:number;top:Pair[]}[]};
 export type Reply = { count: number; median: number | null; p90: number | null; explicit: number };
@@ -48,6 +49,7 @@ export type Stats = {
   more:{stories:number|null; replies:number; forwarded:number; edited:number; links:number; music:number; domains:Pair[]; stickers:Pair[]; reactions:Pair[]|null; newPeople:number}; days: Record<string,number>; months: Record<string,number>;
   hour: number[]; weekday: number[]; bestDay: Pair | null; bestMonth: Pair | null; active: number; streak: number; night: number;
   voice: Duration; video: Duration; calls: Duration; media: Pair[]; words: Pair[]; emoji: Pair[];
+  gallery: AttachmentRank[];
   profanity: Pair[]; profanityMonths: Record<string,number>; characters: number; wordCount: number; textCount: number;
   longest: { day: string; characters: number; words: number } | null;
   reply: { mine: Reply; theirs: Reply }; starts: [number,number]; halves: [Half,Half]; quality: Quality;

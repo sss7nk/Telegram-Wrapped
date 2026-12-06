@@ -2,10 +2,11 @@ import { analyze } from './analyze.ts';
 import { ImportError, mergeExports, readExports } from './import.ts';
 import type { Catalog, Dataset, Progress, Query, Stats } from './model.ts';
 import type { ImportInput } from '../platform/types.ts';
+import type { FolderMedia } from './media.ts';
 
 export type Request =
-  | {id:number;type:'import';files:ImportInput[]}
-  | {id:number;type:'append';files:ImportInput[];owner:string}
+  | {id:number;type:'import';files:ImportInput[];media?:FolderMedia}
+  | {id:number;type:'append';files:ImportInput[];media?:FolderMedia;owner:string}
   | {id:number;type:'cancel'}
   | {id:number;type:'demo';year:number}
   | {id:number;type:'analyze';query:Query}
@@ -33,7 +34,7 @@ self.onmessage=async(e:MessageEvent<Request>)=>{
     if(request.type==='import'||request.type==='demo'||request.type==='append') {
       controller=new AbortController();
       const files=request.type==='demo'?[(await import('./demo.ts')).demoFile(request.year)]:request.files;
-      const result=await readExports(files,report,controller.signal);
+      const result=await readExports(files,report,controller.signal,request.type==='demo'?undefined:request.media);
       data=request.type==='append'&&data?mergeExports(data,result,request.owner):result;
       memory.clear();
       send({type:'catalog',catalog:data.catalog});

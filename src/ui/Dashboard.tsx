@@ -6,6 +6,7 @@ import { Bars, Heatmap } from './Charts.tsx';
 import { Empty } from './kit.tsx';
 import { Memories } from './Memories.tsx';
 import { Unusual } from './Unusual.tsx';
+import { AttachmentRanks } from './AttachmentRanks.tsx';
 import { Achievements } from './Achievements.tsx';
 import { shiftDay } from '../data/time.ts';
 import { Quality, Method } from './Quality.tsx';
@@ -61,7 +62,8 @@ function Pairs({items,lang}:{items:Pair[];lang:Language}) {
 function Timed({title,d,lang}:{title:string;d:Duration;lang:Language}) {
   const t=translator(lang);
   return <section className="stats-card"><h3>{title}</h3>{d.count?<><strong className="stat-number">{number(d.count,lang)}</strong>
-    <dl className="data-grid">{durationFacts(d,t,lang).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>:<Empty t={t}/>}</section>;
+    <dl className="data-grid">{durationFacts(d,t,lang).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+      {d.min!==null&&<div><dt>{t('Самое короткое','Shortest')}</dt><dd>{seconds(d.min,t)}</dd></div>}</dl></>:<Empty t={t}/>}</section>;
 }
 type Props = {s:Stats;lang:Language;years:number[];demo:boolean;interim:boolean;onStory:()=>void;onFilter:()=>void;
   onExport:()=>void;onChat:(key:string)=>void;onBack:()=>void;tab:string;setTab:(s:string)=>void;onYear:(y:number)=>void;onAllTime:()=>void;
@@ -152,12 +154,16 @@ export default function Dashboard({s,lang,years,demo,interim,onStory,onFilter,on
           <dl className="data-grid">{s.insights.yearlyHabits.map(h=><div key={h.year}><dt>{h.year}</dt><dd>{String(h.peakHour).padStart(2,'0')}:00 · {percent(h.night,h.sent,lang)} {t('ночью','at night')} · {n(h.voice)} {t('голосовых','voice notes')}</dd></div>)}</dl></section>}
         <section className="stats-card"><h3><Clock3 size={17}/>{t('Ночные сообщения и серия','Night messages and streak')}</h3><Pairs items={[[t('Отправлено ночью','Sent at night'),s.night],[t('Дней подряд','Days in a row'),s.streak],[t('Будни','Weekdays'),s.insights.weekday],[t('Выходные','Weekend'),s.insights.weekend]]} lang={lang}/></section>
       </>}
-      {tab==='voice'&&<div className="dash-grid"><Timed title={t('Твои голосовые','Your voice notes')} d={s.voice} lang={lang}/>
+      {tab==='voice'&&<><div className="dash-grid"><Timed title={t('Твои голосовые','Your voice notes')} d={s.voice} lang={lang}/>
         <Timed title={t('Твои кружочки','Your video notes')} d={s.video} lang={lang}/>
         {buddy&&<><Timed title={t('Голосовые собеседника','Other person’s voice notes')} d={buddy.theirs[0]} lang={lang}/>
           <Timed title={t('Кружочки собеседника','Other person’s video notes')} d={buddy.theirs[1]} lang={lang}/></>}
-        <Timed title={t('Состоявшиеся звонки','Completed calls')} d={s.calls} lang={lang}/></div>}
-      {tab==='media'&&<section className="stats-card"><h3>{t('Отправленные медиа','Media sent')}</h3><Pairs items={s.media.map(([k,v])=>[mediaName(k,t),v])} lang={lang}/></section>}
+        <Timed title={t('Состоявшиеся звонки','Completed calls')} d={s.calls} lang={lang}/></div>
+        <AttachmentRanks key={JSON.stringify(s.query)} stats={s} lang={lang} timedOnly/></>}
+      {tab==='media'&&<>
+        <AttachmentRanks key={JSON.stringify(s.query)} stats={s} lang={lang} onFolder={onUpdate?()=>onUpdate(true):undefined}/>
+        <section className="stats-card"><h3>{t('Отправленные медиа','Media sent')}</h3><Pairs items={s.media.map(([k,v])=>[mediaName(k,t),v])} lang={lang}/></section>
+      </>}
       {tab==='lexicon'&&<div className="dash-grid"><section className="stats-card"><h3>{t('Твои слова','Your words')}</h3><Pairs items={s.words} lang={lang}/></section>
         <section className="stats-card"><h3>{t('Твои эмодзи','Your emoji')}</h3><Pairs items={s.emoji} lang={lang}/></section>
         {buddy&&<><section className="stats-card"><h3>{t('Слова собеседника','Other person’s words')}</h3><Pairs items={buddy.theirWords} lang={lang}/></section>

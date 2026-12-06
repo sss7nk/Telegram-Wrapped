@@ -2,6 +2,8 @@ import { JSONParser, TokenType } from '@streamparser/json';
 import type { Chat, Dataset, ProfileStory, Progress, Quality, Row } from './model.ts';
 import { categoryOf, dateOf, integer, kindOf, normalize, object, peerScope, senderId, str } from './normalize.ts';
 import type { ImportInput } from '../platform/types.ts';
+import { attachmentKind, attachmentPath, resolveAttachments } from './media.ts';
+import type { AttachmentReference, FolderMedia } from './media.ts';
 
 type Staged = { type: string; identity: string | null; name: string; rows: Row[] };
 const fields=['id','name','type','messages.*'];
@@ -18,6 +20,10 @@ export class ImportError extends Error {
   constructor(code:Code,file=''){super(code);this.code=code;this.file=file;}
 }
 const qualityRecord=():Quality=>({files:0,records:0,duplicates:0,rejected:0,service:0,unknown:0,badDates:0,wallDates:0,missingDuration:0,missedCalls:0,missingIds:0});
+function dimension(value:unknown){
+  const parsed=Number(integer(value));
+  return parsed>0?parsed:undefined;
+}
 
 function combineRows(old:Row, recent:Row):Row {
   const x=old.extra,y=recent.extra;
@@ -26,7 +32,8 @@ function combineRows(old:Row, recent:Row):Row {
   const fromColor=y?.reactions?.length?y.reactions:x?.reactions??y?.reactions;
   const edited=x?.edited===undefined?y?.edited:y?.edited===undefined?x.edited:Math.max(x.edited,y.edited);
   const extra=x||y?{...x,...y,edited,forwarded:x?.forwarded||y?.forwarded,sticker:y?.sticker||x?.sticker,
-    music:x?.music||y?.music,domains:preferred.extra?.domains??y?.domains??x?.domains,reactions:fromColor}:undefined;
+    music:x?.music||y?.music,domains:preferred.extra?.domains??y?.domains??x?.domains,reactions:fromColor,
+    attachment:y?.attachment??x?.attachment}:undefined;
   const date=old.wall&&!recent.wall?recent:old;
   return {...old,time:date.time,wall:date.wall,sender:recent.sender??old.sender,text:preferred.text,
     media:(!recent.media||recent.media==='other'||recent.media==='file'&&old.media)?old.media||recent.media:recent.media,
@@ -113,18 +120,22 @@ async function fileStream(file:ImportInput) {
   if(!response.ok||!response.body)throw new Error();
   return response.body;
 }
-export async function readExports(files: readonly ImportInput[], report:(p:Progress)=>void=()=>{}, signal?:AbortSignal):Promise<Dataset> {
+export async function readExports(files: readonly ImportInput[], report:(p:Progress)=>void=()=>{}, signal?:AbortSignal, folder?:FolderMedia):Promise<Dataset> {
   const chats:Dataset['chats']=new Map(), names=new Map<string,string>();
   const owners=new Set<string>(), quality=qualityRecord();
   let stories:Dataset['stories']=null;
   let bytes=0;
   const total=files.reduce((sum,file)=>sum+file.size,0);
   const scope=crypto.randomUUID();
+  const localMedia=new Map(folder?.attachments.map(({path,file})=>[path,file]));
   for(const [index,file] of files.entries()) {
     signal?.throwIfAborted();
     if(/\.html?$/i.test(file.name))throw new ImportError('html',file.name);
     if(!file.size)throw new ImportError('empty',file.name);
     const staged=new Map<string,Staged>(), frame:string[]=[];
+    const attachments=new Map<string,AttachmentReference[]>();
+    const exportPath=folder?.exportPaths[index]??'';
+    const hasMedia='token' in file?file.media:localMedia.size>0&&!!exportPath;
     const profile:Record<string,unknown>={};
     const profileStories:ProfileStory[]=[];
     let rootChat=false,hasStories=false,lastString='',previous=-1,recognized=false;
@@ -176,6 +187,16 @@ export async function readExports(files: readonly ImportInput[], report:(p:Progr
         const row=normalize(raw);
         if(!Number.isFinite(row.time)){quality.badDates++;return;}
         chat.rows.push(row);
+        if(hasMedia&&row.media){
+          const path=(row.media==='photo'?attachmentPath(raw.photo):undefined)??attachmentPath(raw.file);
+          const kind=path?attachmentKind(row.media,path):undefined;
+          if(path&&kind){
+            const item={row,kind,thumbnail:attachmentPath(raw.thumbnail),width:dimension(raw.width),height:dimension(raw.height)};
+            const existing=attachments.get(path);
+            if(existing)existing.push(item);
+            else attachments.set(path,[item]);
+          }
+        }
         if(row.sender){
           const label=str(row.service?raw.actor??raw.from:raw.from);
           if(label||!names.has(row.sender))names.set(row.sender,label||row.sender);
@@ -223,6 +244,10 @@ export async function readExports(files: readonly ImportInput[], report:(p:Progr
       if(label)names.set(owner,label);
     }
     if(hasStories)stories=profileSnapshot(stories,profileStories);
+    if(attachments.size){
+      report({phase:'media',count:attachments.size});
+      await resolveAttachments(attachments,file,exportPath,localMedia,scope+':'+index,signal);
+    }
     quality.files++;
     if(rootChat&&!staged.has('root'))staged.set('root',blank());
     for(const [location,stage] of staged){

@@ -15,6 +15,12 @@
 :root{--bg:#0a0a11;--surface:#12121e;--surface-hi:#191828;--ink:#f7f6fc;--muted:#a19fb6;--line:#25243a;--accent:#9288ff;--action:#7266f3;--accent-soft:#b0a7ff;--radius:22px;--story-accent:#a69aff;--font:'Manrope Variable','Segoe UI',sans-serif}
 :root[data-theme=ocean]{--bg:#071214;--surface:#0d2024;--surface-hi:#112d32;--line:#254449;--accent:#7de0ce;--accent-soft:#a1e2d7;--action:#278a83}
 :root[data-theme=berry]{--bg:#150c17;--surface:#241226;--surface-hi:#311b34;--line:#4c3153;--accent:#eab0ff;--accent-soft:#f1c5ff;--action:#a05acc}
+:root[data-theme=starfield]{--bg:#070b1a;--surface:#10182c;--surface-hi:#192447;--line:#2c3c62;--ink:#f6f7ff;--muted:#a9b5ce;--accent:#a9caff;--accent-soft:#d0ddff;--action:#445ccb}
+:root[data-theme=starfield] body{background-image:radial-gradient(ellipse at 79% 4%,#29336777,transparent 47%),
+  radial-gradient(ellipse at 8% 42%,#0a58603d,transparent 48%),
+  radial-gradient(circle at 23px 18px,#d1dfff82 0 .65px,transparent 1.4px),
+  radial-gradient(circle at 55px 79px,#e6effc70 0 .8px,transparent 1.7px);
+  background-size:auto,auto,109px 113px,183px 167px;background-attachment:fixed}
 body{background:var(--bg);color:var(--ink);font:500 15px/1.6 var(--font);overflow-wrap:anywhere}
 button{color:inherit}
 button,select,input{outline-offset:4px}

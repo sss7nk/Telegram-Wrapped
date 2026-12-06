@@ -8,7 +8,7 @@
 .progress-segments button::before{content:'';position:absolute;inset:4px 0;background:#ffffff25;border-radius:4px}
 .progress-segments span{position:absolute;height:5px;border-radius:4px;left:0;top:4px;background:#a99afa}
 .progress-segments button[aria-current=step] span{background:#e1d7ff}
-.story-window{position:relative;min-height:min(480px,60dvh);max-height:calc(100dvh - 163px);overflow:auto;border:1px solid #ffffff27;border-radius:28px;scrollbar-color:#7463a8 #1a1626;overscroll-behavior:contain}
+.story-window{position:relative;min-height:min(480px,60dvh);max-height:calc(100dvh - 163px);overflow-y:auto;overflow-x:hidden;border:1px solid #ffffff27;border-radius:28px;scrollbar-color:#7463a8 #1a1626;overscroll-behavior:contain}
 .story{position:relative;min-height:max(440px,calc(100dvh - 168px));display:grid;align-items:center;isolation:isolate;overflow:hidden;padding:clamp(23px,5vw,69px);
   --story-base:#1a1340;--story-glow:#4f36ac;--story-accent:#c2b5fe;
   background:radial-gradient(ellipse at 73% 41%,var(--story-glow) 0%,var(--story-base) 58%,#0d0b1c 100%)}
@@ -17,6 +17,16 @@
 .skin-peach{--story-base:#2a1428;--story-glow:#803047;--story-accent:#ffc2ac}
 .skin-rose{--story-base:#321435;--story-glow:#722d68;--story-accent:#ffb0dd}
 .story-decor{position:absolute;z-index:-1;inset:0;pointer-events:none;overflow:hidden}
+:root[data-theme=starfield] .player{background:radial-gradient(ellipse at 68% 15%,#202e59,#080b17 66%)}
+:root[data-theme=starfield] .story::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-2;
+  background:radial-gradient(circle at 75% 13%,#ddd9ff 0 1px,transparent 3px),
+  radial-gradient(circle at 87% 68%,#b4e8ff 0 1.4px,transparent 4px),
+  radial-gradient(circle at 22px 18px,#d5ddff98 0 .7px,transparent 1.5px) 0 0/119px 103px,
+  radial-gradient(circle at 56px 86px,#deefff85 0 .8px,transparent 1.5px) 0 0/167px 197px;
+  mask-image:linear-gradient(90deg,transparent 0%,#0007 36%,#000 82%);opacity:.73}
+:root[data-theme=starfield][data-effects=full] .story::before{animation:starlight 8s ease-in-out infinite alternate}
+@keyframes starlight{from{opacity:.42;transform:translateY(0)}to{opacity:.83;transform:translateY(-11px)}}
+@media (prefers-reduced-motion:reduce){:root[data-theme=starfield][data-effects=full] .story::before{animation:none}}
 .story-decor i{display:block;position:absolute;left:56%;top:19%;width:min(49vw,563px);aspect-ratio:1.75;border-radius:50%;border:1px solid color-mix(in srgb,var(--story-accent) 54%,transparent);transform:rotate(-30deg);box-shadow:0 0 42px color-mix(in srgb,var(--story-accent) 14%,transparent);opacity:.63;animation:story-hover 8s ease-in-out infinite}
 .story-decor i:nth-child(2){transform:translate(-5%,15%) rotate(-24deg);opacity:.39;animation-delay:-2.3s}
 .story-decor i:nth-child(3){transform:translate(-9%,30%) rotate(-16deg);opacity:.24;animation-delay:-4s}

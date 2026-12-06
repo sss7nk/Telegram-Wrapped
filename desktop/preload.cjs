@@ -15,7 +15,7 @@ window.addEventListener('drop',event=>{
 contextBridge.exposeInMainWorld('wrappedNative',Object.freeze({
   pick:kind=>ipcRenderer.invoke('native:pick',kind),
   onDrop:handler=>{subscriber=handler;return ()=>{if(subscriber===handler)subscriber=null;};},
-  releaseInputs:()=>ipcRenderer.invoke('native:release'),
+  releaseInputs:keepMedia=>ipcRenderer.invoke('native:release',keepMedia),
   zoom:factor=>ipcRenderer.invoke('window:zoom',factor),
   save:(type,name,data)=>ipcRenderer.invoke('native:save',type,name,data),
   showSavedFolder:()=>ipcRenderer.invoke('native:folder'),

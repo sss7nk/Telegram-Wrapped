@@ -47,7 +47,7 @@ export function createStories(s:Stats,lang:Language,demo:boolean):Story[] {
     layout:'hero',skin:'sky',sensitive:'people'});
   if(s.more.stories&&s.more.stories>0)additional.push({id:'published',title:t('Твой год в историях','Your year in stories'),
     value:s.more.stories,copy:t('Историй сохранилось в экспорте аккаунта','Stories present in your account export'),layout:'number',skin:'mint'});
-  if(s.more.stickers[0])additional.push({id:'sticker',title:t('Стикер, который повторялся','Your recurring sticker'),
+  if(s.more.stickers[0])additional.push({id:'sticker',title:t('Эмодзи твоих стикеров','Your stickers’ emoji'),
     value:s.more.stickers[0][0],copy:t('Чаще всего встречалась эта эмодзи-метка стикера','Most common exported sticker emoji'),chart:s.more.stickers.slice(0,7),
     layout:'words',skin:'peach'});
   const bestWeek=Math.max(...s.weekday), yourHalf=s.halves.map(h=>n(h.sent));

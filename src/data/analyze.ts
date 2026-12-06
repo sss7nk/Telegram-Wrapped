@@ -1,5 +1,6 @@
 import { kinds, scopes } from './model.ts';
 import type { ChatStats, Dataset, Duration, Pair, Progress, Query, Reply, Row, Stats, Visibility } from './model.ts';
+import type { AttachmentRank } from './media.ts';
 import { createInsights } from './insights.ts';
 import { clock, shiftDay, streakOf, utcDay, weekdayOf } from './time.ts';
 import { bump, createTextAnalyzer, createTextDetail, rank, tally } from './text.ts';
@@ -9,12 +10,13 @@ export const defaultQuery = (year:number):Query => ({
   only:'',excludedKinds:['channel','bot','saved','other'],excludedScopes:['left'],confirmedGroups:[],ownerOnly:false,
   excludedChats:[],nightStart:0,nightEnd:6,pauseHours:24,useStopWords:true,stopWords:'',profanity:false,
 });
-const duration = ():Duration => ({count:0,timed:0,seconds:0,max:0,maxDay:'',bins:[0,0,0,0,0]});
+const duration = ():Duration => ({count:0,timed:0,seconds:0,min:null,max:0,maxDay:'',bins:[0,0,0,0,0]});
 function addDuration(bucket:Duration,row:Row,day:string) {
   bucket.count++;
   if (row.duration !== null) {
     bucket.timed++;
     bucket.seconds += row.duration;
+    bucket.min=Math.min(bucket.min??row.duration,row.duration);
     if(row.duration>bucket.max||row.duration===bucket.max&&day<bucket.maxDay){bucket.max=row.duration;bucket.maxDay=day;}
     const idx=row.duration<15?0:row.duration<60?1:row.duration<180?2:row.duration<600?3:4;
     bucket.bins[idx]++;
@@ -49,6 +51,7 @@ export function analyze(dataset:Dataset, q:Query, report:(p:Progress)=>void=()=>
   const name = dataset.catalog.participants.find(p=>p.id === q.owner)?.name ?? '';
   const globalText = tally(), profanity = new Map<string,number>(), profanityMonths = new Map<string,number>();
   const media = new Map<string,number>(), days = new Map<string,number>(), archiveDays=new Map<string,number>(), months = new Map<string,number>();
+  const gallery=new Map<string,AttachmentRank>();
   const textInfo = createTextAnalyzer(q), detail=createTextDetail(q.start.slice(0,4)!==q.end.slice(0,4));
   const voice = duration(), video = duration(), calls = duration();
   const weekday = Array<number>(7).fill(0), hour = Array<number>(24).fill(0);
@@ -116,6 +119,24 @@ export function analyze(dataset:Dataset, q:Query, report:(p:Progress)=>void=()=>
       const month = day.slice(0,7);
       bump(cDays,day); bump(cMonths,month); bump(cYears,day.slice(0,4));
       const isMine = row.sender === q.owner;
+      const attachment=row.extra?.attachment;
+      if(attachment){
+        const key=attachment.kind+':'+attachment.key;
+        const received=Number(!!row.sender&&!isMine);
+        const previous=gallery.get(key);
+        if(!previous)gallery.set(key,{...attachment,key,count:1,sent:Number(isMine),received,
+          emoji:row.extra?.sticker,duration:row.duration,shortest:row.duration,day,chat:info.name});
+        else{
+          previous.count++;
+          previous.sent+=Number(isMine);
+          previous.received+=received;
+          if(row.duration!==null){
+            previous.duration=Math.max(previous.duration??0,row.duration);
+            previous.shortest=Math.min(previous.shortest??row.duration,row.duration);
+          }
+          if(day>previous.day){previous.day=day;previous.chat=info.name;}
+        }
+      }
       if(row.sender)directionHalves[day<midpoint?0:1]++;
       if (row.sender && !isMine && canPair) { otherId ??= row.sender; }
       const side = isMine ? 0 : row.sender && canPair && row.sender === otherId ? 1 : -1;
@@ -222,6 +243,7 @@ export function analyze(dataset:Dataset, q:Query, report:(p:Progress)=>void=()=>
   return {
     archiveDays:Object.fromEntries(archiveDays),insights:insights.finish(days),textDetail:detail.result(globalText.words.size),query:q,owner:name,sent,received,groupOthers,others,unknown,chats,people,groups,categories,scopes:scopeCounts,byYear:Object.fromEntries(byYear),
     more:{stories:profileStories,replies,forwarded,edited,links,music,domains:rank(domains),stickers:rank(stickers),reactions:hasReactions?rank(reactions):null,newPeople},
+    gallery:[...gallery.values()].sort((a,b)=>b.day.localeCompare(a.day)),
     days:Object.fromEntries(days),
     months:Object.fromEntries(months),hour,weekday,bestDay:rank(days,1)[0]??null,bestMonth:rank(months,1)[0]??null,
     active:days.size,streak:streakOf(days.keys()),night,voice,video,calls,media:rank(media),words:rank(globalText.words),

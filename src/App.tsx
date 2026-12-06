@@ -3,7 +3,8 @@ import { AlertCircle, ArrowLeft, CircleHelp, LockKeyhole, Settings2, Sparkles } 
 import { defaultQuery } from './data/analyze.ts';
 import { archiveBounds, clock, localDay, yearsInZone } from './data/time.ts';
 import type { Catalog, Progress, Query, Stats } from './data/model.ts';
-import { selectFolderFiles } from './data/fileSelection.ts';
+import { folderMedia, selectFolderFiles } from './data/fileSelection.ts';
+import type { FolderMedia } from './data/media.ts';
 import { Titlebar } from './platform/titlebar.tsx';
 import { Sidebar } from './ui/Sidebar.tsx';
 import type { ImportInput } from './platform/types.ts';
@@ -37,6 +38,7 @@ export default function App() {
   const [section,setSection]=useState('summary'), [collapsed,setCollapsed]=useState(false);
   const positions=useRef(new Map<string,number>()), appendPending=useRef(false), desktopAction=useRef<(files:ImportInput[])=>void>(()=>{}),picker=useRef<HTMLInputElement>(null),folderPicker=useRef<HTMLInputElement>(null);
   const worker=useRef<Worker|null>(null), running=useRef(false), id=useRef(0), target=useRef<'stats'|'stories'>('stories');
+  const mediaTokens=useRef<string[]>([]);
   const comp=useRef<CompareJob|null>(null), disposition=useRef<'demo'|'form'>('form'), importedQuery=useRef(query);
   const t=translator(prefs.lang);
 
@@ -64,7 +66,10 @@ export default function App() {
       if(m.type==='progress'){setProgress(m.progress);return;}
       running.current=false;
       if(m.type==='catalog'){
-        void native?.releaseInputs();
+        if(work.type==='import'||work.type==='append') {
+          mediaTokens.current.push(...work.files.flatMap(file=>'token' in file&&file.media?[file.token]:[]));
+        }
+        void native?.releaseInputs(mediaTokens.current);
         setCatalog(m.catalog);
         if(work.type==='append'&&stats){
           appendPending.current=false;
@@ -89,10 +94,10 @@ export default function App() {
         if(!m.stats.query.only)setAggregate(m.stats);
         setStory(positions.current.get(position(m.stats.query))??0);setView(target.current);
       }else if(m.type==='text'){setText(m.text);}
-      else if(m.type==='cancelled'){appendPending.current=false;void native?.releaseInputs();setView(stats?'stats':'home');}
+      else if(m.type==='cancelled'){appendPending.current=false;void native?.releaseInputs(mediaTokens.current);setView(stats?'stats':'home');}
       else{
         comp.current=null;
-        if(work.type==='import'||work.type==='append'){appendPending.current=false;void native?.releaseInputs();}
+        if(work.type==='import'||work.type==='append'){appendPending.current=false;void native?.releaseInputs(mediaTokens.current);}
         setError({code:m.code,file:m.file});
         if(work.type==='text')setText('');
         else setView((work.type==='analyze'||work.type==='append')&&stats?'stats':work.type==='analyze'?'form':'home');
@@ -100,6 +105,7 @@ export default function App() {
     };
     instance.onerror=(event)=>{
       event.preventDefault();
+      mediaTokens.current=[];void native?.releaseInputs();
       worker.current?.terminate();worker.current=null;running.current=false;comp.current=null;
       setCatalog(null);setStats(null);setAggregate(null);setError({code:'unexpected'});setView('home');
     };
@@ -113,6 +119,7 @@ export default function App() {
   }
   const position=(q:Query)=>[q.start,q.end,q.only,q.zone].join('|');
   function reset(all=false,releasing=true) {
+    mediaTokens.current=[];
     if(releasing)void native?.releaseInputs();
     appendPending.current=false;positions.current.clear();setSection('summary');
     id.current++;worker.current?.terminate();worker.current=null;running.current=false;comp.current=null;
@@ -120,7 +127,7 @@ export default function App() {
     setError(null);setOverlay(null);setQuery(defaultQuery(year));setView('home');
     if(all){setPrefs(defaultPrefs);try{localStorage.removeItem(prefKey);}catch{}}
   }
-  function start(files?:ImportInput[]) {
+  function start(files?:ImportInput[],media?:FolderMedia) {
     if(running.current)return;
     if(files&&!files.length){setError({code:'noFile'});return;}
     reset(false,false);
@@ -128,13 +135,13 @@ export default function App() {
     const isDemo=!files;
     disposition.current=isDemo?'demo':'form';
     setDemo(isDemo);setView('import');setProgress({phase:'read',fraction:0});
-    send(files?{type:'import',files}:{type:'demo',year});
+    send(files?{type:'import',files,media}:{type:'demo',year});
   }
-  function append(files:ImportInput[]) {
+  function append(files:ImportInput[],media?:FolderMedia) {
     if(!stats||demo||running.current)return;
     if(!files.length){setError({code:'noFile'});return;}
     setError(null);appendPending.current=true;setProgress({phase:'read',fraction:0});setView('import');
-    send({type:'append',files,owner:stats.query.owner});
+    send({type:'append',files,media,owner:stats.query.owner});
   }
   async function pickNative(mode:'file'|'folder',update=false) {
     if(!native||running.current)return;
@@ -148,7 +155,7 @@ export default function App() {
   desktopAction.current=files=>{
     if(stats&&!demo&&(view==='stats'||view==='form'))append(files);
     else if(view==='home')start(files);
-    else void native?.releaseInputs();
+    else if(!running.current)void native?.releaseInputs(mediaTokens.current);
   };
   function chooseUpdate(folder:boolean) {
     if(native)void pickNative(folder?'folder':'file',true);
@@ -235,7 +242,7 @@ export default function App() {
     {error&&<div className="container"><div className="error-banner" role="alert"><AlertCircle size={21}/><span>{error.file&&<b>{error.file} · </b>}{roles[error.code]??roles.unexpected}</span>
       <button className="text-link" onClick={()=>setError(null)}>{t('Закрыть','Dismiss')}</button></div></div>}
     <Suspense fallback={<div className="center-view" role="status">{t('Загрузка…','Loading…')}</div>}>
-      {view==='home'&&<Landing year={year} setYear={setYear} onFiles={files=>start(files)} onPick={native?mode=>void pickNative(mode):undefined} onDemo={()=>start()} t={t}/>}
+      {view==='home'&&<Landing year={year} setYear={setYear} onFiles={start} onPick={native?mode=>void pickNative(mode):undefined} onDemo={()=>start()} t={t}/>}
       {(view==='import'||view==='analysis')&&<Processing progress={progress} lang={prefs.lang} cancel={()=>{
         if(appendPending.current){worker.current?.postMessage({type:'cancel',id:id.current});return;}
         reset();
@@ -275,7 +282,7 @@ export default function App() {
     <input type="file" ref={picker} className="sr-only" tabIndex={-1} aria-label={t('Добавить файлы того же аккаунта','Add files from the same account')} accept=".json,.html" multiple
       onChange={e=>{const files=[...e.currentTarget.files??[]];e.currentTarget.value='';if(files.length)append(files);}}/>
     <input type="file" ref={folderPicker} className="sr-only" tabIndex={-1} aria-label={t('Добавить папку того же аккаунта','Add a folder from the same account')} {...{webkitdirectory:''}}
-      onChange={e=>{const files=selectFolderFiles([...e.currentTarget.files??[]]);e.currentTarget.value='';append(files);}}/>
+      onChange={e=>{const all=[...e.currentTarget.files??[]],files=selectFolderFiles(all);e.currentTarget.value='';append(files,folderMedia(all,files));}}/>
     </div>
   </>;
 }

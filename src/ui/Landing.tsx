@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, BookOpen, ChevronDown, FileJson2, Fingerprint, FolderOpen, LockKeyhole, Play, Sparkles, Upload, Zap } from 'lucide-react';
-import { selectFolderFiles } from '../data/fileSelection.ts';
+import { folderMedia, selectFolderFiles } from '../data/fileSelection.ts';
+import type { FolderMedia } from '../data/media.ts';
 import type { ImportInput } from '../platform/types.ts';
 import { Brand, External } from './kit.tsx';
 import type { T } from './locale.ts';
@@ -9,11 +10,13 @@ export function Guide({t}:{t:T}) {
   return <ol className="guide-list">
     <li>{t('Откройте Telegram Desktop на компьютере.','Open Telegram Desktop on a computer.')}</li>
     <li>{t('Перейдите в «Настройки» → «Продвинутые настройки» → «Экспорт данных из Telegram». Для одного чата откройте его меню и выберите «Экспорт истории чата».','Go to Settings → Advanced → Export Telegram Data. For one chat, open its menu and select Export chat history.')}</li>
-    <li>{t('Выберите машиночитаемый JSON и нужные чаты. Папки с медиа можно не экспортировать.','Choose machine-readable JSON and the chats to include. You can omit media folders.')}</li>
-    <li>{t('Откройте папку экспорта и загрузите result.json. Можно выбрать несколько JSON-файлов.','Open the export folder and import result.json. You can select multiple JSON files.')}</li>
+    <li>{t('Выберите машиночитаемый JSON и нужные чаты. Включите фото, видео, GIF, стикеры и голосовые для медиатеки.',
+      'Choose machine-readable JSON and the chats to include. Enable photos, videos, GIFs, stickers and voice messages for the media library.')}</li>
+    <li>{t('Дождитесь завершения экспорта и выберите целую папку. Для текстовой статистики достаточно result.json.',
+      'Wait until the export is complete, then select the whole folder. For text statistics, result.json is enough.')}</li>
   </ol>;
 }
-export function Landing({year,setYear,onFiles,onPick,onDemo,t}:{year:number;setYear:(n:number)=>void;onFiles:(files:ImportInput[])=>void;onPick?:(mode:'file'|'folder')=>void;onDemo:()=>void;t:T}) {
+export function Landing({year,setYear,onFiles,onPick,onDemo,t}:{year:number;setYear:(n:number)=>void;onFiles:(files:ImportInput[],media?:FolderMedia)=>void;onPick?:(mode:'file'|'folder')=>void;onDemo:()=>void;t:T}) {
   const input=useRef<HTMLInputElement>(null), folder=useRef<HTMLInputElement>(null);
   const supportsFolder='webkitdirectory' in document.createElement('input');
   const [drag,setDrag]=useState(false);
@@ -49,7 +52,7 @@ export function Landing({year,setYear,onFiles,onPick,onDemo,t}:{year:number;setY
           <div className="panel-actions"><button type="button" className="button secondary" onClick={pick}>{t('Выбрать файлы','Choose files')}<ArrowDown size={17}/></button>
           {(supportsFolder||onPick)&&<button type="button" className="button secondary folder-button" onClick={()=>onPick?onPick('folder'):folder.current?.click()}><FolderOpen size={16}/>{t('Выбрать папку','Choose folder')}</button>}</div>
           <input type="file" ref={folder} className="sr-only" tabIndex={-1} aria-label={t('Папка экспорта','Export folder')}
-            {...{webkitdirectory:''}} onChange={e=>{const files=selectFolderFiles([...e.currentTarget.files??[]]);e.currentTarget.value='';onFiles(files);}}/>
+            {...{webkitdirectory:''}} onChange={e=>{const all=[...e.currentTarget.files??[]],files=selectFolderFiles(all);e.currentTarget.value='';onFiles(files,folderMedia(all,files));}}/>
           <input ref={input} type="file" className="sr-only" tabIndex={-1} aria-label={t('Файлы экспорта','Export files')}
             accept=".json,application/json" multiple onChange={e=>{const files=[...e.currentTarget.files??[]];e.currentTarget.value='';if(files.length)onFiles(selectFolderFiles(files).length?selectFolderFiles(files):files);}}/>
         </div>
