@@ -1,0 +1,43 @@
+{
+  "personal_information": {
+    "user_id": 101,
+    "first_name": "Ника"
+  },
+  "chats": {
+    "list": [
+      {
+        "id": 102,
+        "type": "personal_chat",
+        "name": "Мира",
+        "messages": [
+          {
+            "id": 1,
+            "type": "message",
+            "from_id": "user102",
+            "from": "Мира",
+            "date": "2025-01-03T10:00:00Z",
+            "text": "Пойдём за кофе? ☕"
+          },
+          {
+            "id": 2,
+            "type": "message",
+            "from_id": "user101",
+            "from": "Ника",
+            "date": "2025-01-03T10:12:00Z",
+            "text": "Уже собираюсь! ✨",
+            "reply_to_message_id": 1
+          },
+          {
+            "id": 3,
+            "type": "message",
+            "from_id": "user101",
+            "from": "Ника",
+            "date": "2025-03-03T10:12:00Z",
+            "media_type": "voice_message",
+            "duration_seconds": 29
+          }
+        ]
+      }
+    ]
+  }
+}

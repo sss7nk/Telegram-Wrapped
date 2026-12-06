@@ -1,0 +1,28 @@
+name: Build release assets
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build:desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TelegramWrapped-Windows-x64
+          path: release/*.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TelegramWrapped-Web
+          path: dist/

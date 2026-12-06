@@ -1,0 +1,68 @@
+@layer app{
+.landing{padding-top:30px}
+.hero{min-height:493px;display:grid;align-items:center;position:relative;overflow:hidden;background:#080815;border:1px solid #ffffff1a;border-radius:28px;isolation:isolate}
+.hero-art{position:absolute;inset:0 0 0 15%;z-index:-3;background:#080a16 url('/flight.webp') right 48% / cover no-repeat;animation:hero-drift 19s ease-in-out infinite;transform-origin:75% 55%}
+.hero::before{content:'';position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#0b0a1a 4%,#0b0a1af4 24%,#0b0a1a83 46%,#0b0a1a06 73%),linear-gradient(0deg,#0b0a1a68 0%,transparent 42%);pointer-events:none}
+.hero::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 2% 25%,#3e2d8d27,transparent 58%);pointer-events:none}
+@keyframes hero-drift{0%,100%{transform:scale(1)}50%{transform:scale(1.043) translateY(-.45%)}}
+.hero-content{padding:46px 55px 43px;max-width:585px}
+.hero-pill{padding:6px 12px;color:#d0c8ff;font-size:12px;background:#8063ee23;border-color:#a68cf853}
+.hero-pill span{opacity:.5}
+.hero h1{font-size:clamp(49px,6.35vw,94px);line-height:.98;font-weight:850;letter-spacing:-.067em;margin:19px 0 20px;white-space:nowrap}
+.hero h1 em{font-style:normal;color:#a89cfe;background:linear-gradient(105deg,#d9ceff,#9a8cff 52%,#8297ff);background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:clamp(14px,1.45vw,17px);color:#bfbbd2;max-width:429px;line-height:1.65}
+.hero-actions{margin-top:25px;display:flex;gap:11px;flex-wrap:wrap}
+.hero-actions .primary{padding:13px 17px;min-height:50px}
+.year-select{display:flex;position:relative}
+.year-select select{background:#ffffff0a;border-color:#ffffff24;appearance:none;font-weight:800;padding:10px 37px 10px 15px;min-width:102px;height:50px}
+.year-select svg{position:absolute;right:13px;top:17px;pointer-events:none;color:#bfb5ec}
+.hero-note{display:flex;align-items:center;gap:7px;color:#aca7c8;font-size:12px;margin-top:16px}
+.hero-note svg{color:#a397f1}
+.launch-grid{display:grid;grid-template-columns:1.49fr 1fr;gap:17px;margin-top:18px}
+.launch-grid h2{font-size:21px;font-weight:850;letter-spacing:-.035em;margin:0;line-height:1.22}
+.launch-grid p{color:var(--muted);font-size:13px;line-height:1.55;margin-top:8px}
+.import-panel{display:grid;grid-template-columns:auto 1fr auto;align-content:center;align-items:center;gap:16px;padding:24px 23px;min-height:170px;border:1px dashed #594f8a;border-radius:20px;background:#131220;transition:border-color .2s,background .2s}
+.import-panel.drag-active{background:#28224a;border-color:#c3b9ff}
+.panel-icon{background:#7963ef24;color:#b4a7fd;border:1px solid #aa96ff36;width:53px;height:53px;border-radius:14px;display:grid;place-items:center}
+.panel-actions{display:flex;flex-wrap:wrap;gap:8px}.import-panel .secondary{font-size:12px;padding-inline:12px}
+.demo-panel{padding:20px 22px 19px;border:1px solid #4a386c;border-radius:20px;background:linear-gradient(115deg,#1d162f,#211736 77%,#2e1d4e);position:relative;isolation:isolate;overflow:hidden}
+.demo-watermark{position:absolute;z-index:-1;color:#be9dff48;right:18px;top:34px;transform:rotate(-13deg)}
+.demo-panel h2,.demo-panel p{max-width:calc(100% - 45px)}
+.demo-label{font-size:11px;letter-spacing:.035em;background:#8e61eb24;color:#e0cfff;border-color:#ba9aff43}
+.demo-panel .pill{margin-bottom:8px;padding:3px 8px}
+.demo-panel button{margin-top:12px;color:#d1beff;font-size:13px}
+.privacy-strip{margin-top:19px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border:1px solid var(--line);border-radius:17px;background:#ffffff02;padding:16px 21px}
+.privacy-strip>div{display:flex;gap:12px;align-items:center}
+.privacy-strip svg{color:var(--accent)}
+.privacy-strip b,.privacy-strip small{display:block}
+.privacy-strip b{font-size:13px}
+.privacy-strip small{font-size:12px;color:var(--muted);margin-top:1px}
+.guide{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:#ffffff02;scroll-margin-top:16px}
+.guide summary{cursor:pointer;min-height:59px;display:flex;gap:11px;align-items:center;padding:11px 20px;font-weight:800;font-size:14px;list-style:none}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary svg:first-child{color:var(--accent)}
+.guide summary svg:last-child{margin-left:auto;color:var(--accent)}
+.guide[open] summary svg:last-child{transform:rotate(180deg)}
+.guide-list{padding:0 18px 0 28px;color:#c9c6d9}
+.guide:not(dialog .guide) .guide-list{padding-left:52px;padding-right:28px}
+.guide-list li{padding-left:3px;margin:9px 0}
+.guide-list li::marker{font-weight:800;color:var(--accent)}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:27px 0 max(23px,env(safe-area-inset-bottom));font-size:12px;color:var(--muted)}
+.footer .text-link{white-space:nowrap}
+@media(max-width:1050px){.import-panel{grid-template-columns:auto 1fr}.import-panel .panel-actions{grid-column:2;justify-self:start}.hero{min-height:463px}.hero-content{padding-left:42px}}
+@media(max-width:730px){.landing{padding-top:18px}.launch-grid{grid-template-columns:1fr;gap:12px;margin-top:13px}.launch-grid h2{font-size:19px}
+.hero{min-height:470px;border-radius:21px}.hero-content{padding:32px 26px;max-width:460px}.hero h1{font-size:clamp(47px,9vw,67px)}
+.hero-art{inset:0;background-position:55% center}.hero::before{background:linear-gradient(90deg,#0b0a1aee,#0b0a1aa5 43%,#0b0a1a09),linear-gradient(0deg,#0b0a1a99,transparent 58%)}
+.privacy-strip{grid-template-columns:1fr;gap:14px;padding:17px 19px}
+.footer{align-items:flex-start;flex-direction:column;gap:10px}.import-panel{min-height:145px}}
+@media(max-width:500px){
+.hero{display:block;min-height:548px}.hero-content{padding:24px 20px 25px;margin-top:153px}.hero h1{margin-top:14px;margin-bottom:13px}
+.hero-art{inset:0 0 35%;background-size:auto 100%;background-position:82% top}
+.hero::before{background:linear-gradient(0deg,#0c0a1a 23%,#0c0a1a 44%,#0c0a1ab5 60%,transparent 84%)}
+.hero-actions{margin-top:19px}.hero-actions .primary{font-size:13px;min-height:45px;padding:10px 12px}
+.year-select select{height:45px;min-width:83px;padding:8px 29px 8px 10px}
+.year-select svg{right:10px;top:15px;width:13px}.hero-note{margin-top:13px}.hero p{line-height:1.48}
+.import-panel{padding:18px 15px;gap:10px 13px}.panel-icon{width:44px;height:44px}.demo-panel{padding:17px}
+.demo-watermark{top:26px;right:12px}
+}
+}

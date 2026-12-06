@@ -1,0 +1,35 @@
+{
+  "name": "telegram-wrapped",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "preview": "node scripts/serve.mjs --no-open",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "bench": "node --experimental-strip-types scripts/bench.ts",
+    "build:desktop": "pnpm build && node scripts/desktop-build.mjs",
+    "desktop": "pnpm build && electron desktop/main.cjs"
+  },
+  "dependencies": {
+    "@streamparser/json": "0.0.22",
+    "@fontsource-variable/manrope": "5.2.8",
+    "lucide-react": "0.468.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "motion": "12.23.12"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.1",
+    "vitest": "4.0.18",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  }
+}
